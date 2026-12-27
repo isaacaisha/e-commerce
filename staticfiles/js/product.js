@@ -56,7 +56,7 @@ $(function () {
 
         // 👇 Re-render the #cart-total without touching the data attribute
         $("#cart-total").html(
-          `<h3>Total: $${json.cart_total}</h3>
+          `<h3>Total: €${json.cart_total}</h3>
            <a href="${checkoutUrl}" class="btn btn-success mt-2">Checkout</a>`
         );
 
@@ -84,7 +84,7 @@ $(function () {
         $("#cart_total_quantity").text(json.total_quantity);
 
         $("#cart-total").html(
-          `<h3>Total: $${json.cart_total}</h3>
+          `<h3>Total: €${json.cart_total}</h3>
            <a href="${checkoutUrl}" class="btn btn-success mt-2">Checkout</a>`
         );
 
