@@ -61,10 +61,10 @@
                         <div class="text-center mb-3">
                             <h5 class="fw-bold mb-2">{{ product.name }}</h5>
                             {% if product.is_sale %}
-                            <div class="text-muted small mb-1"><strike>${{ product.price }}</strike></div>
-                            <div class="text-success fw-bold">${{ product.sale_price }}</div>
+                            <div class="text-muted small mb-1"><strike>€{{ product.price }}</strike></div>
+                            <div class="text-success fw-bold">€{{ product.sale_price }}</div>
                             {% else %}
-                            <div class="fw-bold text-dark">${{ product.price }}</div>
+                            <div class="fw-bold text-dark">€{{ product.price }}</div>
                             {% endif %}
                         </div>
                         <div class="mt-auto text-center">

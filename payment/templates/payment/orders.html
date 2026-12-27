@@ -24,7 +24,7 @@
         <div class="col-12 col-md-10 col-lg-8 mx-auto">
             <div class="card">
                 <div class="card-header text-center">
-                    <strong>Order {{ order.id }} - ${{ order.amount_paid }}</strong>
+                    <strong>Order {{ order.id }} - €{{ order.amount_paid }}</strong>
                 </div>
                 <div class="card-body">
                     <h5 class="card-title">Info Details</h5>
@@ -47,7 +47,7 @@
                     {% for item in items %}
                         <hr>
                         <p>
-                            {{ item.product }} - {{ item.quantity }} - ${{ item.price }}
+                            {{ item.product }} - {{ item.quantity }} - €{{ item.price }}
                         </p>
                     {% endfor %}
                     {% if not order.shipped %}

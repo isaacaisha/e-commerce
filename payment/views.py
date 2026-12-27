@@ -16,7 +16,7 @@ from paypal.standard.forms import PayPalPaymentsForm
 
 from store.models import Product, Profile
 from cart.cart import Cart
-from payment.forms import ShippingForm, PaymentForm
+from payment.forms import ShippingForm
 from payment.models import ShippingAddress, Order, OrderItem
 
 
@@ -28,9 +28,13 @@ def _current_date():
 
 
 def _create_order(cart, user, shipping_info, invoice):
-    # Prevent duplicate orders for the same invoice
-    if Order.objects.filter(invoice=invoice).exists():
-        return Order.objects.get(invoice=invoice)
+    # One order per invoice. While it is unpaid it follows the cart, so the
+    # recorded amount is always the amount charged.
+    existing = Order.objects.filter(invoice=invoice).first()
+    if existing:
+        if existing.paid:
+            return existing
+        existing.delete()
 
     full_name = shipping_info.get('shipping_full_name', '').strip()
     email = shipping_info.get('shipping_email', '').strip()
@@ -92,7 +96,15 @@ def billing_info(request):
         return redirect('home')
 
     cart = Cart(request)
-    shipping_data = request.POST.dict()
+    if not len(cart):
+        messages.warning(request, "Your cart is empty.")
+        return redirect('cart_summary')
+
+    shipping_form = ShippingForm(request.POST)
+    if not shipping_form.is_valid():
+        messages.warning(request, "Please complete your shipping details.")
+        return redirect('checkout')
+    shipping_data = shipping_form.cleaned_data
     request.session['my_shipping'] = shipping_data
 
     # Use existing invoice from session if available, else create new
@@ -117,50 +129,17 @@ def billing_info(request):
     # Create order only if not already created
     _create_order(cart, request.user, shipping_data, invoice)
 
-    if request.user.is_authenticated:
-        Profile.objects.filter(user=request.user).update(old_cart="")
-
     context = {
         'cart_products': cart.get_prods(),
         'quantities': cart.get_quants(),
         'total_quantity': cart.total_quantity,
         'totals': cart.cart_total(),
         'shipping_info': shipping_data,
-        'billing_form': PaymentForm(),
         'my_shipping': shipping_data,
         'paypal_form': paypal_form,
         'date': _current_date(),
     }
     return render(request, 'payment/billing_info.html', context)
-
-
-def process_order(request):
-    if request.method != 'POST':
-        messages.warning(request, "Access Denied.")
-        return redirect('home')
-
-    cart = Cart(request)
-    shipping_data = request.session.get('my_shipping', {})
-    invoice = request.session.get('order_invoice')
-
-    if not invoice:
-        # fallback: generate a new invoice and create order (rare case)
-        invoice = str(uuid.uuid4())
-        request.session['order_invoice'] = invoice
-
-    # Only create order if it doesn't exist (usually it does)
-    _create_order(cart, request.user, shipping_data, invoice)
-
-    # Clear session cart, invoice and profile old cart
-    request.session.pop('cart', None)
-    request.session.pop('order_invoice', None)
-    request.session.pop('my_shipping', None)
-
-    if request.user.is_authenticated:
-        Profile.objects.filter(user=request.user).update(old_cart="")
-
-    messages.success(request, "Successfully Charged.")
-    return redirect('home')
 
 
 @login_required
@@ -206,17 +185,17 @@ def orders(request, pk):
     return render(request, 'payment/orders.html', {'order': order, 'items': items, 'date': _current_date()})
 
 
-@login_required
 def stripe_checkout(request):
     if request.method != 'POST':
         messages.warning(request, "Access Denied.")
         return redirect('home')
 
     cart = Cart(request)
+    shipping_data = request.session.get('my_shipping')
+    if not len(cart) or not shipping_data:
+        messages.warning(request, "Please complete your shipping details.")
+        return redirect('checkout')
     total_cents = int(cart.cart_total() * 100)
-
-    shipping_data = request.POST.dict()
-    request.session['my_shipping'] = shipping_data
 
     # Use existing invoice from session or create a new one
     invoice = request.session.get('order_invoice')
@@ -226,7 +205,7 @@ def stripe_checkout(request):
 
     request.session['stripe_invoice'] = invoice
 
-    # Create unpaid order only if it doesn't exist
+    # The order stays unpaid until Stripe confirms the payment
     _create_order(cart, request.user, shipping_data, invoice)
 
     session = stripe.checkout.Session.create(
@@ -240,10 +219,10 @@ def stripe_checkout(request):
             'quantity': 1,
         }],
         mode='payment',
-        success_url=request.build_absolute_uri(reverse('payment_success')),
+        success_url=request.build_absolute_uri(reverse('payment_success')) + '?session_id={CHECKOUT_SESSION_ID}',
         cancel_url=request.build_absolute_uri(reverse('payment_failed')),
         metadata={
-            'user_id': request.user.id,
+            'user_id': request.user.id or 'guest',
             'invoice': invoice,
         }
     )
@@ -273,21 +252,31 @@ def stripe_webhook(request):
         print("[Stripe Webhook] no invoice metadata, skipping")
         return HttpResponse(status=200)
 
-    try:
-        order = Order.objects.get(invoice=invoice)
-    except Order.DoesNotExist:
-        print(f"[Stripe Webhook] no Order for invoice {invoice}")
-        return HttpResponse(status=200)
-
-    if not order.paid:
-        order.paid = True
-        order.save()
-        print(f"[Stripe Webhook] Order {order.id} marked paid")
+    _mark_paid(invoice)
 
     return HttpResponse(status=200)
 
 
+def _mark_paid(invoice):
+    if Order.objects.filter(invoice=invoice, paid=False).update(paid=True):
+        print(f"[Stripe] Order with invoice {invoice} marked paid")
+
+
 def payment_success(request):
+    # Back from Stripe: ask Stripe itself whether the payment went through
+    session_id = request.GET.get('session_id')
+    if session_id:
+        try:
+            session = stripe.checkout.Session.retrieve(session_id)
+        except stripe.StripeError:
+            return redirect('payment_failed')
+        if session.payment_status != 'paid':
+            return redirect('payment_failed')
+        _mark_paid(session.metadata['invoice'])
+
+    if request.user.is_authenticated:
+        Profile.objects.filter(user=request.user).update(old_cart="")
+
     # Clear session after successful payment
     request.session.pop('cart', None)
     request.session.pop('order_invoice', None)

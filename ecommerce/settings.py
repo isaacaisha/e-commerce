@@ -53,7 +53,7 @@ CORS_ALLOWED_ORIGINS = [
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
-#LOGIN_URL = '/login/'
+LOGIN_URL = 'login'
 #LOGIN_REDIRECT_URL = '/'
 
 # Application definition
