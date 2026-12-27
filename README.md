@@ -106,7 +106,7 @@ docker-compose -f docker-compose.prod.yml up --build -d
 DEBUG=False
 ALLOWED_HOSTS=e-commerce.siisi.site,www.e-commerce.siisi.site
 SECURE_SSL_REDIRECT=True
-DATABASE_URL=postgres://django_user:secret_password@db:5432/django_db
+DATABASE_URL=postgres://django_user:<password>@db:5432/django_db
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET_PROD=whsec_...
 PAYPAL_RECEIVER_EMAIL=you@business.email
