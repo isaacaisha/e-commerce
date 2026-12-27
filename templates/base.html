@@ -10,7 +10,7 @@
     <meta name="geo.place-name" content="Spain">
     <meta property="og:type" content="e-commerce website">
     <meta name="description"
-      content="Experience the power of ·SìįSí·E-Commerce·">
+      content="Demo online store built with Django: catalogue, cart, Stripe and PayPal test payments, orders.">
     <meta property="og:title" content="·SìįSí·E-Commerce·">
     <meta property="og:description"
       content="·SìįSí·E-Commerce·">
@@ -23,7 +23,7 @@
     <meta name="twitter:image" content="https://e-commerce.siisi.site/static/assets/images/e-commerce.jpeg">
     <meta name="keywords"
       content="·SìįSí·E-Commerce·">
-    <meta name="author" content="Developer">
+    <meta name="author" content="Mamadou Touré">
     <meta name="google-site-verification" content="bYBQsihs2g2t3_99rBWJO60qaXSCS7ay3kIz5urnBGs">
     <meta name="robots" content="index, follow">
     <meta name="googlebot" content="index, follow">
@@ -73,15 +73,6 @@
         {% include 'navbar.html' %}
         {% endblock %}
 
-        <!-- Gift's Work in progress -->
-        <!--{% block work_in_progress %}
-        <p class="text-center mb-5 mt-5">
-            <img src="https://media.giphy.com/media/QJfCtrknxjcGPnRfMl/giphy.gif"
-                 alt="Work in Progress Animation"
-                 style="width:19%;">
-        </p>
-        {% endblock %}-->
-
         <!-- Messages -->
         <div id="message-container">
         {% if messages %}
@@ -104,10 +95,10 @@
             <div class="container px-4 px-lg-5 my-5">
               <div class="text-center text-white">
                 <h1 class="display-4 fw-bolder">
-                  {% block header_title %}·SìįSí·Dbt·{% endblock %}
+                  {% block header_title %}Everyday gear for developers{% endblock %}
                 </h1>
                 <p class="lead fw-normal text-white-50 mb-0">
-                  {% block header_subtitle %}-¡!¡-G😇😝D or G😎🤣D-¡!¡-{% endblock %}
+                  {% block header_subtitle %}Demo store built with Django, Stripe and PayPal: payments are in test mode, nothing is charged or shipped{% endblock %}
                 </p>
               </div>
             </div>

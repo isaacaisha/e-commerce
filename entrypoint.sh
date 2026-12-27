@@ -7,5 +7,9 @@ set -e
 echo "Apply database migrations"
 python manage.py migrate --noinput
 
+# Nginx serves this folder from the host
+echo "Collect static files"
+python manage.py collectstatic --noinput
+
 # Run the server
 exec "$@"
